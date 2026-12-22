@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>副食品記錄表</title>
+  <!-- 引入 Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 引入 Google Fonts (Noto Sans TC & Inter) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans TC"', '"Inter"', 'sans-serif'],
+          },
+          colors: {
+            warm: {
+              bg: '#FAF8F5',
+              card: '#FFFFFF',
+              accent: '#E07A5F',
+              accentHover: '#D0694E',
+              secondary: '#81B29A',
+              secondaryLight: '#F0F7F4',
+              text: '#3D405B',
+              muted: '#7B7F9E',
+              border: '#EAE4DC',
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* 畫面切換淡入動畫 */
+    @keyframes fadeSlideIn {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .view-animate {
+      animation: fadeSlideIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+  </style>
+</head>
+<body class="bg-warm-bg text-warm-text min-h-screen flex items-center justify-center p-4 sm:p-6 antialiased selection:bg-warm-accent/20">
+
+  <!-- 主應用程式外框卡片 -->
+  <main class="w-full max-w-lg bg-warm-card rounded-3xl shadow-xl shadow-stone-200/70 border border-warm-border overflow-hidden transition-all">
+    
+    <!-- 頂部裝飾色條 -->
+    <div class="h-2 bg-gradient-to-r from-warm-accent via-amber-400 to-warm-secondary"></div>
+
+    <!-- ========================================== -->
+    <!-- 畫面一：當日副食品餐點 (主畫面)              -->
+    <!-- ========================================== -->
+    <section id="view-daily" class="p-6 sm:p-8 view-animate">
+      <!-- 1. 頂部標題 -->
+      <header class="text-center mb-6">
+        <div class="inline-flex items-center justify-center gap-2 px-3 py-1 rounded-full bg-amber-50 text-amber-700 text-xs font-medium mb-2 border border-amber-200/60">
+          <span>🥄 寶寶飲食紀錄</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-warm-text">
+          當日副食品餐點
+        </h1>
+      </header>
+
+      <!-- 2. 日期控制列 -->
+      <div class="flex flex-wrap items-center justify-between gap-3 bg-warm-bg/80 p-3.5 rounded-2xl border border-warm-border mb-6">
+        <!-- 左側目前選擇日期 -->
+        <div class="flex items-center gap-2.5 pl-1">
+          <svg class="w-5 h-5 text-warm-accent shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <rect x="3" y="4" width="18" height="18" rx="3" ry="3"></rect>
+            <line x1="16" y1="2" x2="16" y2="6"></line>
+            <line x1="8" y1="2" x2="8" y2="6"></line>
+            <line x1="3" y1="10" x2="21" y2="10"></line>
+          </svg>
+          <div>
+            <span id="current-date-display" class="text-lg sm:text-xl font-bold tracking-wide text-warm-text">
+              2026/12/08
+            </span>
+            <span id="today-badge" class="ml-1.5 text-xs font-semibold px-2 py-0.5 rounded-md bg-warm-secondary/20 text-emerald-800">
+              今天
+            </span>
+          </div>
+        </div>
+
+        <!-- 右側「昨天」與「明天」按鈕 -->
+        <div class="flex items-center gap-2">
+          <button
+            id="btn-prev-day"
+            type="button"
+            class="px-4 py-2 rounded-xl bg-stone-600 hover:bg-stone-700 active:scale-95 text-white text-sm font-medium shadow-sm transition cursor-pointer select-none"
+          >
+            昨天
+          </button>
+          <button
+            id="btn-next-day"
+            type="button"
+            class="px-4 py-2 rounded-xl bg-stone-600 hover:bg-stone-700 active:scale-95 text-white text-sm font-medium shadow-sm transition cursor-pointer select-none"
+          >
+            明天
+          </button>
+        </div>
+      </div>
+
+      <!-- 3. 清單區塊：品項跟容量 -->
+      <div class="rounded-2xl border border-warm-border bg-white overflow-hidden shadow-sm mb-7">
+        <!-- 清單標頭 -->
+        <div class="bg-stone-100/90 px-4 py-3 border-b border-warm-border flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-warm-secondary"></span>
+            <h2 class="text-base font-bold text-warm-text tracking-wide">
+              品項跟容量
+            </h2>
+          </div>
+          <span id="item-count-badge" class="text-xs font-medium text-warm-muted">
+            共 0 項
+          </span>
+        </div>
+
+        <!-- 清單列表容器 -->
+        <ul id="meal-list" class="divide-y divide-stone-100 min-h-[190px] max-h-[320px] overflow-y-auto">
+          <!-- 動態產生餐點項目 -->
+        </ul>
+
+        <!-- 當日總攝取量小計列 -->
+        <div class="bg-warm-secondaryLight/70 px-4 py-3 border-t border-warm-border flex items-center justify-between text-sm">
+          <span class="font-medium text-warm-text">當日總攝取量小計</span>
+          <span id="total-volume-display" class="font-bold text-base text-emerald-700">
+            0 ml
+          </span>
+        </div>
+      </div>
+
+      <!-- 4. 右下方主要動作按鈕：新增品項 -->
+      <div class="flex justify-end">
+        <button
+          id="btn-go-add"
+          type="button"
+          class="inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-2xl bg-warm-accent hover:bg-warm-accentHover active:scale-95 text-white font-bold text-base shadow-lg shadow-warm-accent/30 transition cursor-pointer select-none"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+          <span>新增品項</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- 畫面二：新增副食品餐點 (新增頁面)            -->
+    <!-- ========================================== -->
+    <section id="view-add" class="p-6 sm:p-8 hidden">
+      <!-- 返回小連結與日期提示 -->
+      <div class="flex items-center justify-between mb-4">
+        <button
+          id="btn-cancel-add"
+          type="button"
+          class="inline-flex items-center gap-1.5 text-sm font-medium text-warm-muted hover:text-warm-text py-1.5 px-2 -ml-2 rounded-lg hover:bg-stone-100 transition cursor-pointer"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+          <span>返回清單</span>
+        </button>
+        <span id="add-view-date-label" class="text-xs font-medium text-warm-muted bg-warm-bg px-2.5 py-1 rounded-lg border border-warm-border">
+          記錄日期：2026/12/08
+        </span>
+      </div>
+
+      <!-- 1. 頂部標題 -->
+      <header class="text-center mb-8">
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-warm-text">
+          新增副食品餐點
+        </h1>
+        <p class="text-sm text-warm-muted mt-1.5">
+          請輸入寶寶本次食用的食材名稱與容量
+        </p>
+      </header>
+
+      <!-- 2. 表單輸入區：左右兩欄（手機版垂直堆疊） -->
+      <form id="add-meal-form" novalidate>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 mb-6">
+          <!-- 左側：食材 -->
+          <div class="bg-warm-bg/70 p-4 rounded-2xl border border-warm-border focus-within:border-warm-accent focus-within:ring-2 focus-within:ring-warm-accent/15 transition">
+            <label for="input-food-name" class="block text-center sm:text-left text-base font-bold text-warm-text mb-2.5">
+              食材
+            </label>
+            <input
+              id="input-food-name"
+              type="text"
+              autocomplete="off"
+              placeholder="自行輸入文字（如：紅蘿蔔）"
+              class="w-full px-3.5 py-3 rounded-xl bg-white border border-stone-200 text-warm-text placeholder-stone-400 text-base focus:outline-none focus:border-warm-accent transition"
+            />
+            <!-- 常見副食品快速點選標籤（貼心小輔助） -->
+            <div class="mt-2.5 flex flex-wrap gap-1.5">
+              <button type="button" data-quick-food="十倍粥" class="quick-food-tag text-xs px-2 py-1 rounded-lg bg-white hover:bg-amber-50 text-warm-muted hover:text-amber-700 border border-stone-200 transition cursor-pointer">十倍粥</button>
+              <button type="button" data-quick-food="南瓜泥" class="quick-food-tag text-xs px-2 py-1 rounded-lg bg-white hover:bg-amber-50 text-warm-muted hover:text-amber-700 border border-stone-200 transition cursor-pointer">南瓜泥</button>
+              <button type="button" data-quick-food="花椰菜泥" class="quick-food-tag text-xs px-2 py-1 rounded-lg bg-white hover:bg-amber-50 text-warm-muted hover:text-amber-700 border border-stone-200 transition cursor-pointer">花椰菜泥</button>
+            </div>
+          </div>
+
+          <!-- 右側：容量 -->
+          <div class="bg-warm-bg/70 p-4 rounded-2xl border border-warm-border focus-within:border-warm-accent focus-within:ring-2 focus-within:ring-warm-accent/15 transition">
+            <label for="input-food-volume" class="block text-center sm:text-left text-base font-bold text-warm-text mb-2.5">
+              容量
+            </label>
+            <input
+              id="input-food-volume"
+              type="text"
+              inputmode="decimal"
+              autocomplete="off"
+              placeholder="自行輸入容量（如：50ml）"
+              class="w-full px-3.5 py-3 rounded-xl bg-white border border-stone-200 text-warm-text placeholder-stone-400 text-base focus:outline-none focus:border-warm-accent transition"
+            />
+            <!-- 常見容量快速點選標籤 -->
+            <div class="mt-2.5 flex flex-wrap gap-1.5">
+              <button type="button" data-quick-vol="30ml" class="quick-vol-tag text-xs px-2 py-1 rounded-lg bg-white hover:bg-emerald-50 text-warm-muted hover:text-emerald-700 border border-stone-200 transition cursor-pointer">30ml</button>
+              <button type="button" data-quick-vol="50ml" class="quick-vol-tag text-xs px-2 py-1 rounded-lg bg-white hover:bg-emerald-50 text-warm-muted hover:text-emerald-700 border border-stone-200 transition cursor-pointer">50ml</button>
+              <button type="button" data-quick-vol="80ml" class="quick-vol-tag text-xs px-2 py-1 rounded-lg bg-white hover:bg-emerald-50 text-warm-muted hover:text-emerald-700 border border-stone-200 transition cursor-pointer">80ml</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 友善錯誤提示訊息區 (取代 alert) -->
+        <div
+          id="form-feedback-msg"
+          role="alert"
+          class="hidden mb-5 px-4 py-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm font-medium flex items-center gap-2"
+        >
+          <svg class="w-4 h-4 shrink-0 text-rose-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="8" x2="12" y2="12"></line>
+            <line x1="12" y1="16" x2="12.01" y2="16"></line>
+          </svg>
+          <span id="form-feedback-text">請填寫完整資訊</span>
+        </div>
+
+        <!-- 3. 下方主要動作按鈕：完成 -->
+        <div class="flex justify-center pt-2">
+          <button
+            id="btn-submit-meal"
+            type="submit"
+            class="w-full sm:w-56 py-3.5 px-8 rounded-2xl bg-warm-secondary hover:bg-emerald-600 active:scale-95 text-white font-bold text-lg shadow-lg shadow-warm-secondary/30 transition cursor-pointer select-none"
+          >
+            完成
+          </button>
+        </div>
+      </form>
+    </section>
+
+  </main>
+
+  <script>
+    /**
+     * 副食品記錄表應用程式邏輯
+     * 支援 localStorage 持久化、日期切換、新增/刪除品項與自動容量單位補齊
+     */
+    (function () {
+      const STORAGE_KEY = 'baby_food_records_v1';
+      const INIT_FLAG_KEY = 'baby_food_records_initialized_v1';
+
+      // 狀態變數
+      let currentDate = new Date(); // 預設為今天
+      let recordsByDate = {}; // 結構: { "YYYY/MM/DD": [ { id, name, volumeText, numericMl } ] }
+
+      // DOM 元素參照
+      const viewDaily = document.getElementById('view-daily');
+      const viewAdd = document.getElementById('view-add');
+
+      const currentDateDisplay = document.getElementById('current-date-display');
+      const todayBadge = document.getElementById('today-badge');
+      const btnPrevDay = document.getElementById('btn-prev-day');
+      const btnNextDay = document.getElementById('btn-next-day');
+
+      const mealListEl = document.getElementById('meal-list');
+      const itemCountBadge = document.getElementById('item-count-badge');
+      const totalVolumeDisplay = document.getElementById('total-volume-display');
+      const btnGoAdd = document.getElementById('btn-go-add');
+
+      const btnCancelAdd = document.getElementById('btn-cancel-add');
+      const addViewDateLabel = document.getElementById('add-view-date-label');
+      const addMealForm = document.getElementById('add-meal-form');
+      const inputFoodName = document.getElementById('input-food-name');
+      const inputFoodVolume = document.getElementById('input-food-volume');
+      const formFeedbackMsg = document.getElementById('form-feedback-msg');
+      const formFeedbackText = document.getElementById('form-feedback-text');
+
+      /**
+       * 將 Date 物件格式化為 YYYY/MM/DD
+       */
+      function formatDateKey(dateObj) {
+        const year = dateObj.getFullYear();
+        const month = String(dateObj.getMonth() + 1).padStart(2, '0');
+        const day = String(dateObj.getDate()).padStart(2, '0');
+        return `${year}/${month}/${day}`;
+      }
+
+      /**
+       * 判斷傳入日期是否為系統「今天」
+       */
+      function isToday(dateObj) {
+        const today = new Date();
+        return formatDateKey(dateObj) === formatDateKey(today);
+      }
+
+      /**
+       * 從 localStorage 讀取紀錄；若首次開啟則為今天預設一筆「紅蘿蔔 50ml」
+       */
+      function loadRecords() {
+        try {
+          const rawData = localStorage.getItem(STORAGE_KEY);
+          const isInitialized = localStorage.getItem(INIT_FLAG_KEY);
+
+          if (rawData) {
+            recordsByDate = JSON.parse(rawData) || {};
+          }
+
+          if (!isInitialized) {
+            const todayKey = formatDateKey(new Date());
+            if (!recordsByDate[todayKey] || recordsByDate[todayKey].length === 0) {
+              recordsByDate[todayKey] = [
+                {
+                  id: 'sample-' + Date.now(),
+                  name: '紅蘿蔔',
+                  volumeText: '50ml',
+                  numericMl: 50,
+                },
+              ];
+            }
+            localStorage.setItem(INIT_FLAG_KEY, 'true');
+            saveRecords();
+          }
+        } catch (err) {
+          console.error('讀取 localStorage 失敗:', err);
+          recordsByDate = {};
+        }
+      }
+
+      /**
+       * 將紀錄儲存至 localStorage
+       */
+      function saveRecords() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(recordsByDate));
+        } catch (err) {
+          console.error('寫入 localStorage 失敗:', err);
+        }
+      }
+
+      /**
+       * 解析使用者輸入的容量字串，回傳標準化顯示文字與數字 ml（用於加總）
+       * 例如: "50" -> { volumeText: "50ml", numericMl: 50 }
+       *       "50 ml" -> { volumeText: "50ml", numericMl: 50 }
+       *       "半碗" -> { volumeText: "半碗", numericMl: 0 }
+       */
+      function normalizeVolume(rawInput) {
+        const trimmed = rawInput.trim();
+        // 純數字（整數或小數），自動補上 ml
+        if (/^\d+(\.\d+)?$/.test(trimmed)) {
+          const num = parseFloat(trimmed);
+          return {
+            volumeText: `${trimmed}ml`,
+            numericMl: num,
+          };
+        }
+
+        // 數字 + ml/ML/cc/CC，統一小寫 ml 並擷取數值
+        const mlMatch = trimmed.match(/^(\d+(?:\.\d+)?)\s*(ml|mL|ML|cc|CC)$/i);
+        if (mlMatch) {
+          const num = parseFloat(mlMatch[1]);
+          return {
+            volumeText: `${mlMatch[1]}ml`,
+            numericMl: num,
+          };
+        }
+
+        // 其他包含數字的自訂單位（例如 30g）
+        const anyNumMatch = trimmed.match(/(\d+(?:\.\d+)?)/);
+        return {
+          volumeText: trimmed,
+          numericMl: anyNumMatch && /ml|cc/i.test(trimmed) ? parseFloat(anyNumMatch[1]) : 0,
+        };
+      }
+
+      /**
+       * 渲染「當日副食品餐點」畫面內容
+       */
+      function renderDailyView() {
+        const dateKey = formatDateKey(currentDate);
+        currentDateDisplay.textContent = dateKey;
+
+        // 顯示或隱藏「今天」標籤
+        if (isToday(currentDate)) {
+          todayBadge.classList.remove('hidden');
+        } else {
+          todayBadge.classList.add('hidden');
+        }
+
+        const dayItems = recordsByDate[dateKey] || [];
+        itemCountBadge.textContent = `共 ${dayItems.length} 項`;
+
+        // 清空列表
+        mealListEl.innerHTML = '';
+
+        if (dayItems.length === 0) {
+          // 空狀態提示
+          const emptyLi = document.createElement('li');
+          emptyLi.className = 'py-12 px-4 text-center flex flex-col items-center justify-center text-warm-muted';
+          emptyLi.innerHTML = `
+            <div class="w-12 h-12 rounded-full bg-stone-100 flex items-center justify-center mb-3 text-xl">
+              🥣
+            </div>
+            <p class="text-sm font-medium text-stone-500">今日尚未新增副食品紀錄</p>
+            <p class="text-xs text-stone-400 mt-1">點擊下方「新增品項」開始記錄吧！</p>
+          `;
+          mealListEl.appendChild(emptyLi);
+          totalVolumeDisplay.textContent = '0 ml';
+          return;
+        }
+
+        let totalMl = 0;
+
+        dayItems.forEach((item) => {
+          totalMl += Number(item.numericMl) || 0;
+
+          const li = document.createElement('li');
+          li.className =
+            'flex items-center justify-between px-4 py-3.5 hover:bg-stone-50/90 transition group';
+
+          // 左側：食材與容量組合顯示（例如：「紅蘿蔔 50ml」）
+          const infoDiv = document.createElement('div');
+          infoDiv.className = 'flex items-center gap-2.5 text-base font-medium text-warm-text';
+
+          const bullet = document.createElement('span');
+          bullet.className = 'w-1.5 h-1.5 rounded-full bg-warm-accent/70 shrink-0';
+
+          const textSpan = document.createElement('span');
+          textSpan.textContent = `${item.name} ${item.volumeText}`;
+
+          infoDiv.appendChild(bullet);
+          infoDiv.appendChild(textSpan);
+
+          // 右側：低調的刪除按鈕 (×)
+          const deleteBtn = document.createElement('button');
+          deleteBtn.type = 'button';
+          deleteBtn.title = `刪除「${item.name}」`;
+          deleteBtn.setAttribute('aria-label', `刪除 ${item.name} ${item.volumeText}`);
+          deleteBtn.className =
+            'w-8 h-8 rounded-lg flex items-center justify-center text-stone-400 hover:text-rose-600 hover:bg-rose-50 active:scale-90 transition cursor-pointer';
+          deleteBtn.innerHTML = `
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          `;
+
+          deleteBtn.addEventListener('click', () => {
+            deleteMealItem(dateKey, item.id);
+          });
+
+          li.appendChild(infoDiv);
+          li.appendChild(deleteBtn);
+          mealListEl.appendChild(li);
+        });
+
+        // 處理浮點數精度顯示總容量
+        const formattedTotal = Number.isInteger(totalMl) ? totalMl : totalMl.toFixed(1);
+        totalVolumeDisplay.textContent = `${formattedTotal} ml`;
+      }
+
+      /**
+       * 刪除指定日期的單筆紀錄
+       */
+      function deleteMealItem(dateKey, itemId) {
+        if (!recordsByDate[dateKey]) return;
+        recordsByDate[dateKey] = recordsByDate[dateKey].filter((item) => item.id !== itemId);
+        if (recordsByDate[dateKey].length === 0) {
+          delete recordsByDate[dateKey];
+        }
+        saveRecords();
+        renderDailyView();
+      }
+
+      /**
+       * 切換畫面：'daily' 或 'add'
+       */
+      function switchView(targetView) {
+        hideFeedback();
+        if (targetView === 'add') {
+          const dateKey = formatDateKey(currentDate);
+          addViewDateLabel.textContent = `記錄日期：${dateKey}`;
+          inputFoodName.value = '';
+          inputFoodVolume.value = '';
+
+          viewDaily.classList.add('hidden');
+          viewAdd.classList.remove('hidden');
+          viewAdd.classList.remove('view-animate');
+          void viewAdd.offsetWidth; // 觸發重繪以重播動畫
+          viewAdd.classList.add('view-animate');
+
+          setTimeout(() => inputFoodName.focus(), 50);
+        } else {
+          viewAdd.classList.add('hidden');
+          viewDaily.classList.remove('hidden');
+          viewDaily.classList.remove('view-animate');
+          void viewDaily.offsetWidth;
+          viewDaily.classList.add('view-animate');
+
+          renderDailyView();
+        }
+      }
+
+      /**
+       * 顯示友善表單提示訊息
+       */
+      function showFeedback(message) {
+        formFeedbackText.textContent = message;
+        formFeedbackMsg.classList.remove('hidden');
+      }
+
+      /**
+       * 隱藏表單提示訊息
+       */
+      function hideFeedback() {
+        formFeedbackMsg.classList.add('hidden');
+      }
+
+      // ==========================================
+      // 事件監聽器綁定
+      // ==========================================
+
+      // 往前一天（「昨天」按鈕）
+      btnPrevDay.addEventListener('click', () => {
+        currentDate.setDate(currentDate.getDate() - 1);
+        renderDailyView();
+      });
+
+      // 往後一天（「明天」按鈕）
+      btnNextDay.addEventListener('click', () => {
+        currentDate.setDate(currentDate.getDate() + 1);
+        renderDailyView();
+      });
+
+      // 前往「新增副食品餐點」畫面
+      btnGoAdd.addEventListener('click', () => {
+        switchView('add');
+      });
+
+      // 取消返回「當日副食品餐點」畫面
+      btnCancelAdd.addEventListener('click', () => {
+        switchView('daily');
+      });
+
+      // 快速點選食材標籤
+      document.querySelectorAll('.quick-food-tag').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          inputFoodName.value = btn.getAttribute('data-quick-food');
+          hideFeedback();
+          inputFoodVolume.focus();
+        });
+      });
+
+      // 快速點選容量標籤
+      document.querySelectorAll('.quick-vol-tag').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          inputFoodVolume.value = btn.getAttribute('data-quick-vol');
+          hideFeedback();
+        });
+      });
+
+      // 輸入時自動清除錯誤提示
+      inputFoodName.addEventListener('input', hideFeedback);
+      inputFoodVolume.addEventListener('input', hideFeedback);
+
+      // 表單送出（「完成」按鈕）
+      addMealForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+
+        const foodName = inputFoodName.value.trim();
+        const rawVolume = inputFoodVolume.value.trim();
+
+        if (!foodName && !rawVolume) {
+          showFeedback('請輸入「食材」名稱與「容量」後再按完成喔！');
+          inputFoodName.focus();
+          return;
+        }
+        if (!foodName) {
+          showFeedback('請輸入寶寶吃的「食材」名稱（例如：紅蘿蔔）。');
+          inputFoodName.focus();
+          return;
+        }
+        if (!rawVolume) {
+          showFeedback('請輸入食材的「容量」（例如：50ml）。');
+          inputFoodVolume.focus();
+          return;
+        }
+
+        const { volumeText, numericMl } = normalizeVolume(rawVolume);
+        const dateKey = formatDateKey(currentDate);
+
+        if (!recordsByDate[dateKey]) {
+          recordsByDate[dateKey] = [];
+        }
+
+        recordsByDate[dateKey].push({
+          id: 'item-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          name: foodName,
+          volumeText,
+          numericMl,
+        });
+
+        saveRecords();
+        switchView('daily');
+      });
+
+      // 初始化應用程式
+      loadRecords();
+      renderDailyView();
+    })();
+  </script>
+</body>
+</html>
